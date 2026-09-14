@@ -564,6 +564,12 @@ def check_init_scripts(pkg: pathlib.Path, report: Report) -> None:
 # --------------------------------------------------------------------------- #
 
 def find_packages(root: pathlib.Path) -> list[pathlib.Path]:
+    # Guard against being handed a file: iterdir() raises on a non-directory, and a
+    # stack trace is a terrible answer to "you pointed me at the wrong path".
+    if not root.is_dir():
+        if root.is_file() and root.name == "Makefile":
+            return [root.parent]
+        return []
     if (root / "Makefile").is_file():
         return [root]
     return sorted(
@@ -606,7 +612,14 @@ def main() -> int:
     for raw in args.paths:
         root = pathlib.Path(raw)
         if not root.exists():
-            print(f"ERROR: {root} does not exist", file=sys.stderr)
+            print(f"ERROR: {root.as_posix()} does not exist", file=sys.stderr)
+            total_errors += 1
+            continue
+        if not root.is_dir():
+            print(
+                f"ERROR: {root.as_posix()} is a file; give a package directory or a feed root",
+                file=sys.stderr,
+            )
             total_errors += 1
             continue
         packages = find_packages(root)

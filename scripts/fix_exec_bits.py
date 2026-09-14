@@ -74,6 +74,11 @@ def needs_exec(path: pathlib.Path) -> bool:
 
 
 def find_packages(root: pathlib.Path) -> list[pathlib.Path]:
+    # Guard against being handed a file: iterdir() raises on a non-directory.
+    if not root.is_dir():
+        if root.is_file() and root.name == "Makefile":
+            return [root.parent]
+        return []
     if (root / "Makefile").is_file():
         return [root]
     return sorted(d for d in root.iterdir() if d.is_dir() and (d / "Makefile").is_file())
@@ -155,12 +160,20 @@ def main() -> int:
     for raw in args.paths:
         root = pathlib.Path(raw)
         if not root.exists():
-            print(f"ERROR: {root} does not exist", file=sys.stderr)
+            print(f"ERROR: {root.as_posix()} does not exist", file=sys.stderr)
+            return 1
+        if not root.is_dir():
+            print(
+                f"ERROR: {root.as_posix()} is a file; give a package directory or a feed root",
+                file=sys.stderr,
+            )
             return 1
         packages = find_packages(root)
         if not packages:
-            print(f"ERROR: no package found in {root}", file=sys.stderr)
-            return 1
+            # Nothing to fix is not an error - this tool is idempotent, and a feed
+            # root that happens to be empty should not fail CI.
+            print(f"WARNING: no package found in {root.as_posix()}", file=sys.stderr)
+            continue
         for pkg in packages:
             wanted.extend(p for p in sorted(pkg.rglob("*")) if p.is_file() and needs_exec(p))
 

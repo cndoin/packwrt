@@ -456,5 +456,104 @@ class RepoInvariantTests(unittest.TestCase):
         self.assertEqual(missing, [], f"templates referenced but missing: {missing}")
 
 
+class RobustnessTests(unittest.TestCase):
+    """Regression cover for crashes found by the stability harness.
+
+    Every test here corresponds to a real failure that was fixed: passing a file
+    where a directory was expected made all three CLI tools raise a traceback.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls._tmp = tempfile.TemporaryDirectory(prefix="owrt-robust-")
+        cls.base = pathlib.Path(cls._tmp.name)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._tmp.cleanup()
+
+    def test_file_instead_of_directory_never_crashes(self):
+        target = self.base / "afile.txt"
+        target.write_text("x", encoding="utf-8")
+
+        for script in ("validate_package.py", "fix_exec_bits.py"):
+            with self.subTest(script=script):
+                proc = run_script(script, str(target))
+                self.assertNotIn("Traceback", proc.stdout + proc.stderr)
+
+        proc = run_script(
+            "scaffold_package.py", "--type", "script", "--name", "x", "--out", str(target),
+        )
+        self.assertNotIn("Traceback", proc.stdout + proc.stderr)
+
+    def test_missing_path_is_a_clean_error(self):
+        missing = self.base / "does-not-exist"
+        for script in ("validate_package.py", "fix_exec_bits.py", "inspect_artifact.py"):
+            with self.subTest(script=script):
+                proc = run_script(script, str(missing))
+                self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+                self.assertNotIn("Traceback", proc.stdout + proc.stderr)
+
+    def test_invalid_arguments_are_rejected_cleanly(self):
+        cases = [
+            (["--type", "c-binary", "--name", "bad_name"], "underscore"),
+            (["--type", "c-binary", "--name", ""], "empty name"),
+            (["--type", "script", "--name", "rel", "--release", "abc"], "non-integer release"),
+            (["--type", "c-binary", "--name", "\u4e2d\u6587"], "non-ascii name"),
+        ]
+        for extra, label in cases:
+            with self.subTest(case=label):
+                proc = run_script(
+                    "scaffold_package.py", *extra, "--out", str(self.base / "args"),
+                )
+                self.assertNotEqual(proc.returncode, 0, f"{label} should be rejected")
+                self.assertNotIn("Traceback", proc.stdout + proc.stderr)
+
+    def test_scaffold_refuses_to_overwrite_without_force(self):
+        feed = self.base / "overwrite"
+        scaffold(feed, "c-binary", "dup")
+        proc = run_script(
+            "scaffold_package.py", "--type", "c-binary", "--name", "dup",
+            "--out", str(feed),
+        )
+        self.assertEqual(proc.returncode, 1, "overwriting without --force must fail")
+        self.assertIn("--force", proc.stdout + proc.stderr)
+
+        forced = run_script(
+            "scaffold_package.py", "--type", "c-binary", "--name", "dup",
+            "--out", str(feed), "--force",
+        )
+        self.assertEqual(forced.returncode, 0, forced.stdout + forced.stderr)
+
+    def test_scaffold_output_is_deterministic(self):
+        # Both feed roots share a basename: @@REPO@@ is derived from it and appears
+        # in the generated README, so differing names would be a false difference.
+        first, second = self.base / "detA" / "feed", self.base / "detB" / "feed"
+        scaffold(first, "c-daemon", "det")
+        scaffold(second, "c-daemon", "det")
+        a = sorted(p.read_bytes() for p in (first / "det").rglob("*") if p.is_file())
+        b = sorted(p.read_bytes() for p in (second / "det").rglob("*") if p.is_file())
+        self.assertEqual(a, b, "two identical runs produced different output")
+
+    def test_fix_exec_bits_is_idempotent_on_an_empty_tree(self):
+        empty = self.base / "nothing-here"
+        (empty / "sub").mkdir(parents=True, exist_ok=True)
+        proc = run_script("fix_exec_bits.py", str(empty))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_every_template_is_referenced_by_the_generator(self):
+        referenced = {
+            "test.sh.tmpl", "package-readme.md.tmpl", "gh-action-build.yml.tmpl",
+            "build-in-docker.sh.tmpl", "build-in-docker.ps1.tmpl",
+        }
+        for pkg_type in PKG_TYPES:
+            name = "luci-app-demo" if pkg_type == "luci-app" else "demo"
+            referenced.update(t for _, t, _ in sp.plan_for(pkg_type, name, "demo"))
+        on_disk = {p.name for p in TEMPLATES.iterdir() if p.is_file()}
+        self.assertEqual(
+            on_disk - referenced, set(), f"orphaned templates: {sorted(on_disk - referenced)}",
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

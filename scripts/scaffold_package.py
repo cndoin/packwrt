@@ -264,10 +264,14 @@ def main() -> int:
         base = parts[2] if len(parts) == 3 else parts[-1]
 
     out_root = pathlib.Path(args.out).resolve()
+    if out_root.exists() and not out_root.is_dir():
+        sys.exit(f"ERROR: --out points at a file, not a directory: {out_root.as_posix()}")
     pkg_dir = out_root / name
 
+    if pkg_dir.exists() and not pkg_dir.is_dir():
+        sys.exit(f"ERROR: {pkg_dir.as_posix()} exists and is a file, not a package directory")
     if pkg_dir.exists() and any(pkg_dir.iterdir()) and not args.force:
-        sys.exit(f"ERROR: {pkg_dir} already exists and is not empty (use --force)")
+        sys.exit(f"ERROR: {pkg_dir.as_posix()} already exists and is not empty (use --force)")
 
     mod_license, kernel_ok = module_license(args.license)
     if args.type == "kernel-module" and not kernel_ok:
