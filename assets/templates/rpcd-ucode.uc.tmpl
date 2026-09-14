@@ -1,0 +1,46 @@
+#!/usr/bin/env ucode
+// SPDX-License-Identifier: @@LICENSE@@
+// RPC backend for @@NAME@@. Installed to /usr/share/rpcd/ucode/@@BASENAME@@.uc
+// The exported object name below MUST match the name used in:
+//   - root/usr/share/rpcd/acl.d/@@NAME@@.json        (read/write.ubus)
+//   - htdocs/.../view/@@BASENAME@@/*.js              (rpc.declare({ object: ... }))
+
+'use strict';
+
+const fs = require('fs');
+const uci = require('uci');
+
+function is_running() {
+	const out = fs.popen('pidof @@BASENAME@@ 2>/dev/null').read() ?? '';
+	return length(trim(out)) > 0;
+}
+
+const methods = {
+	status: {
+		call: function() {
+			return {
+				running: is_running(),
+				version: '@@VERSION@@'
+			};
+		}
+	},
+
+	restart: {
+		call: function() {
+			system('/etc/init.d/@@BASENAME@@ restart');
+			return { ok: true };
+		}
+	},
+
+	set_log_level: {
+		args: { level: 'string' },
+		call: function(req) {
+			const ctx = uci.cursor();
+			ctx.set('@@BASENAME@@', 'main', 'log_level', req.args.level);
+			ctx.commit('@@BASENAME@@');
+			return { ok: true };
+		}
+	}
+};
+
+return { 'luci.@@BASENAME@@': methods };

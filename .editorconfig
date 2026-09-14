@@ -1,0 +1,30 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.md]
+# Markdown uses trailing double-spaces for a hard line break.
+trim_trailing_whitespace = false
+
+# OpenWrt Makefiles REQUIRE TAB-indented recipe lines. Getting this wrong is the
+# single most common build failure, so the editor is configured to enforce it.
+[{Makefile,*.mk}]
+indent_style = tab
+indent_size = 4
+
+# LuCI frontend and JSON declarations use tabs upstream.
+[*.{js,uc,json,init,defaults}]
+indent_style = tab
+indent_size = 4
+
+[*.{py,yml,yaml,toml,cfg,editorconfig}]
+indent_style = space
+indent_size = 4
+
+[*.tmpl]
+indent_style = space
+indent_size = 4

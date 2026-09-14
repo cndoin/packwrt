@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / py${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, macos-latest, windows-latest ]
+        python: [ "3.10", "3.13" ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      # No third-party dependencies are installed on purpose: the whole point of
+      # this suite is that the tooling runs on a bare Python on any OS.
+      - name: Compile check
+        shell: bash
+        run: |
+          python -m py_compile scripts/scaffold_package.py \
+            scripts/validate_package.py scripts/inspect_artifact.py \
+            scripts/check_env.py scripts/fix_exec_bits.py tests/test_skill.py
+
+      - name: Self-test
+        run: python -m unittest discover -s tests -v
+
+      - name: Environment report
+        run: python scripts/check_env.py
+
+  fresh-clone-smoke:
+    # Proves the documented quick start works from a clean checkout, on a runner
+    # that has no Docker and no OpenWrt toolchain at all.
+    name: fresh clone smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Scaffold one of every package type
+        run: |
+          for type in luci-app c-binary c-daemon script library kernel-module; do
+            name="demo-${type}"
+            case "$type" in
+              luci-app) name="luci-app-demo" ;;
+              kernel-module) name="demo-kmod" ;;
+            esac
+            python scripts/scaffold_package.py \
+              --type "$type" --name "$name" --version 1.0.0 \
+              --license GPL-2.0-only \
+              --maintainer "CI <ci@example.com>" \
+              --out build/feed
+          done
+
+      - name: Validate the generated feed
+        run: python scripts/validate_package.py build/feed
+
+      - name: Executable-bit check
+        run: python scripts/fix_exec_bits.py build/feed --check
+
+      - name: Inspect the generated build helpers
+        run: |
+          sh -n build/feed/build-in-docker.sh
+          echo "OK: build-in-docker.sh parses"

@@ -1,0 +1,49 @@
+# @@NAME@@
+
+@@DESCRIPTION@@
+
+- Version: `@@VERSION@@-r@@RELEASE@@`
+- Licence: `@@LICENSE@@`
+- Maintainer: @@MAINTAINER@@
+- Package type: `@@PKGTYPE@@`
+- Artifact name: `@@PKG_OUT_NAME@@`
+- Target OpenWrt release: `@@OWRT_VERSION@@`
+
+## Build
+
+`src-link` feed inside the official SDK container:
+
+```sh
+docker run --rm -it -v "$PWD/..:/feed" -v "$PWD/bin:/builder/bin" \
+  openwrt/sdk:<arch>-@@OWRT_VERSION@@ /bin/bash
+# inside the container:
+echo "src-link @@REPO@@ /feed" >> feeds.conf
+./scripts/feeds update -a && ./scripts/feeds install -a
+make package/@@NAME@@/{clean,compile} V=s -j$(nproc)
+```
+
+Or let CI do it: `.github/workflows/build-package.yml` (uses `openwrt/gh-action-sdk`).
+
+## Install
+
+```sh
+# OpenWrt 24.10 and older (.ipk / opkg)
+opkg install ./@@PKG_OUT_NAME@@"_@@VERSION@@-r@@RELEASE@@_all.ipk"
+
+# OpenWrt 25.12 and newer (.apk / apk) - self-built packages are unsigned
+apk add --allow-untrusted ./@@PKG_OUT_NAME@@-@@VERSION@@-r@@RELEASE@@.apk
+```
+
+Exact filenames depend on the target architecture; `_all` applies to
+architecture-independent packages (`PKGARCH:=all`).
+
+## Test
+
+```sh
+sh test.sh @@PKG_OUT_NAME@@ @@VERSION@@
+```
+
+## Licence
+
+@@LICENSE@@ - confirm the text against the upstream source and keep
+`PKG_LICENSE` / `PKG_LICENSE_FILES` in the Makefile consistent with it.

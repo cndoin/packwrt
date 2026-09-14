@@ -1,0 +1,25 @@
+{
+	"admin/services/@@BASENAME@@": {
+		"title": "@@TITLE@@",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "@@BASENAME@@/form"
+		},
+		"depends": {
+			"acl": [ "@@NAME@@" ],
+			"uci": { "@@BASENAME@@": true }
+		}
+	},
+	"admin/services/@@BASENAME@@/status": {
+		"title": "Status",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "@@BASENAME@@/status"
+		},
+		"depends": {
+			"acl": [ "@@NAME@@" ]
+		}
+	}
+}

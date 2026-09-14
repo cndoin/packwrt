@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: @@LICENSE@@
+# Copyright (C) @@YEAR@@ @@MAINTAINER@@
+
+include $(TOPDIR)/rules.mk
+
+PKG_NAME:=@@NAME@@
+PKG_VERSION:=@@VERSION@@
+PKG_RELEASE:=@@RELEASE@@
+
+PKG_LICENSE:=@@LICENSE@@
+PKG_LICENSE_FILES:=LICENSE
+PKG_MAINTAINER:=@@MAINTAINER@@
+
+include $(INCLUDE_DIR)/package.mk
+
+define Package/@@NAME@@
+  SECTION:=utils
+  CATEGORY:=Utilities
+  TITLE:=@@TITLE@@
+  URL:=https://example.com/@@NAME@@
+  DEPENDS:=
+endef
+
+define Package/@@NAME@@/description
+@@DESCRIPTION@@
+endef
+
+# Script-only package: there is nothing to compile, so keep the default
+# Build/Prepare (copies ./src) and override Build/Compile with an empty body.
+define Build/Compile
+endef
+
+define Package/@@NAME@@/install
+	$(INSTALL_DIR) $(1)/usr/bin
+	$(INSTALL_BIN) ./files/@@NAME@@ $(1)/usr/bin/@@NAME@@
+endef
+
+$(eval $(call BuildPackage,@@NAME@@))

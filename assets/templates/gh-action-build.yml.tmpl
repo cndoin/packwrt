@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: @@LICENSE@@
+name: Build OpenWrt package
+
+# Builds @@NAME@@ with the official OpenWrt SDK container on a GitHub runner.
+# No local Linux toolchain or Docker is required: push, then download the
+# artifact from the workflow run summary.
+#
+# ARCH = <arch>-<release>. Pin the release; floating versions break reproducibility.
+# Other useful env vars (see openwrt/gh-action-sdk):
+#   PACKAGES / EXTRA_FEEDS / FEEDNAME / INDEX / IGNORE_ERRORS / V
+#   KEY_BUILD   (sign the .ipk feed)      PRIVATE_KEY (sign the .apk feed)
+#   NO_REFRESH_CHECK / NO_SHFMT_CHECK     BUILD_LOG
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build (${{ matrix.arch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: @@ARCH_MATRIX@@
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build package
+        uses: openwrt/gh-action-sdk@main
+        env:
+          # Omit PACKAGES to build every package in this repository; set it to a
+          # space-separated list to build only some of them.
+          ARCH: ${{ matrix.arch }}-@@OWRT_VERSION@@
+          V: s
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.arch }}-packages
+          path: |
+            bin/packages/**/*.ipk
+            bin/packages/**/*.apk
+          if-no-files-found: error

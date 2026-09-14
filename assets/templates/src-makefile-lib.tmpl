@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: @@LICENSE@@
+# Builds lib@@NAME@@.so.<SOVERSION>. The package Makefile passes CC/CFLAGS/LDFLAGS
+# from the cross toolchain and SOVERSION=$(PKG_VERSION) - never hardcode these.
+
+CC ?= cc
+CFLAGS ?= -O2 -Wall -Wextra -fPIC
+LDFLAGS ?=
+SOVERSION ?= 1.0.0
+
+LIB := lib@@NAME@@.so
+SOMAJOR := $(word 1,$(subst ., ,$(SOVERSION)))
+SONAME := $(LIB).$(SOVERSION)
+
+all: $(SONAME)
+
+$(SONAME): main.o
+	$(CC) -shared -Wl,-soname,$(LIB).$(SOMAJOR) -o $@ $^ $(LDFLAGS)
+
+main.o: @@NAME@@.c @@NAME@@.h
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+clean:
+	rm -f *.o $(LIB)*
+
+.PHONY: all clean

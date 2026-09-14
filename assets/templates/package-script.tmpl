@@ -1,0 +1,42 @@
+#!/bin/sh
+# SPDX-License-Identifier: @@LICENSE@@
+# Copyright (C) @@YEAR@@ @@MAINTAINER@@
+# Installed as /usr/bin/@@NAME@@ by the package Makefile.
+
+set -eu
+
+VERSION="@@VERSION@@"
+
+usage() {
+	cat <<-EOF
+	Usage: $(basename "$0") [--version] [--help]
+
+	  --version  print the package version and exit
+	  --help     show this help
+	EOF
+}
+
+main() {
+	while [ $# -gt 0 ]; do
+		case "$1" in
+		--version)
+			echo "@@NAME@@ $VERSION"
+			exit 0
+			;;
+		--help|-h)
+			usage
+			exit 0
+			;;
+		*)
+			echo "unknown option: $1" >&2
+			usage >&2
+			exit 1
+			;;
+		esac
+	done
+
+	# TODO: real logic goes here
+	echo "@@NAME@@ $VERSION"
+}
+
+main "$@"

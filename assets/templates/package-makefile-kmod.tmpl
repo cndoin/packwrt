@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: @@LICENSE@@
+# Copyright (C) @@YEAR@@ @@MAINTAINER@@
+
+include $(TOPDIR)/rules.mk
+include $(INCLUDE_DIR)/kernel.mk
+
+PKG_NAME:=@@NAME@@
+PKG_VERSION:=@@VERSION@@
+PKG_RELEASE:=@@RELEASE@@
+
+PKG_LICENSE:=@@LICENSE@@
+PKG_LICENSE_FILES:=LICENSE
+PKG_MAINTAINER:=@@MAINTAINER@@
+
+PKG_BUILD_DIR:=$(KERNEL_BUILD_DIR)/$(PKG_NAME)
+
+include $(INCLUDE_DIR)/package.mk
+
+define KernelPackage/@@NAME@@
+  SUBMENU:=Other modules
+  TITLE:=@@TITLE@@
+  DEPENDS:=@(LINUX_6_6||LINUX_6_12)
+  FILES:=$(PKG_BUILD_DIR)/@@NAME@@.ko
+  AUTOLOAD:=$(call AutoProbe,@@NAME@@)
+endef
+
+define KernelPackage/@@NAME@@/description
+@@DESCRIPTION@@
+endef
+
+EXTRA_KCONFIG:=CONFIG_@@NAME_UPPER@@=m
+EXTRA_CFLAGS:= $(PKG_EXTRA_CFLAGS)
+
+define Build/Prepare
+	mkdir -p $(PKG_BUILD_DIR)
+	$(CP) ./src/* $(PKG_BUILD_DIR)/
+endef
+
+# Kernel modules CANNOT be built with the standalone SDK: they need the full
+# buildroot with a matching kernel version. Build with `make package/@@NAME@@/{clean,compile} V=s`
+# from the buildroot, not from the SDK container.
+define Build/Compile
+	$(MAKE) -C "$(LINUX_DIR)" \
+		$(KERNEL_MAKE_FLAGS) \
+		M="$(PKG_BUILD_DIR)" \
+		$(PKG_EXTRA_KCONFIG) \
+		EXTRA_CFLAGS="$(EXTRA_CFLAGS)" \
+		modules
+endef
+
+$(eval $(call KernelPackage,@@NAME@@))

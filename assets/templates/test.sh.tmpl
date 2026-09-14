@@ -1,0 +1,28 @@
+#!/bin/sh
+# SPDX-License-Identifier: @@LICENSE@@
+# Functional test for @@NAME@@.
+#
+# The OpenWrt package CI installs the built artifact inside an OpenWrt rootfs
+# container and then runs this script with:
+#     $1 = package name (including variant, e.g. @@PKG_OUT_NAME@@)
+#     $2 = upstream version (no OpenWrt release suffix)
+# Exit 0 on success, non-zero on failure. Also usable by hand on a device.
+#
+# Companion scripts, also optional:
+#   pre-test.sh     - runs before installation (install extra test dependencies)
+#   test-version.sh - replaces the generic "--version | grep PKG_VERSION" check
+
+set -u
+
+PKG="$1"
+VER="$2"
+
+case "$PKG" in
+"@@PKG_OUT_NAME@@")
+@@TEST_BODY@@
+	;;
+*)
+	echo "untested package: $PKG" >&2
+	exit 1
+	;;
+esac

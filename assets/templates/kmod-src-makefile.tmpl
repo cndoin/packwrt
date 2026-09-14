@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: @@LICENSE@@
+# kbuild makefile for @@NAME@@. Consumed by the OpenWrt buildroot with
+#   make -C $(LINUX_DIR) M=$(PKG_BUILD_DIR) modules
+# Do NOT add a `CC` or `CFLAGS` line: kbuild supplies them.
+
+obj-m += @@NAME@@.o
+
+@@NAME@@-objs := main.o

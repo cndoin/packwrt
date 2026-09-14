@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Generated build tree (bin/ holds the .ipk/.apk artifacts)
+dist/
+build/
+bin/
+build_dir/
+staging_dir/
+dl/
+*.ipk
+*.apk
+
+# Editors and OS noise
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

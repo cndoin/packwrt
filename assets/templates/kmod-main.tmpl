@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: @@LICENSE@@
+// Copyright (C) @@YEAR@@ @@MAINTAINER@@
+
+#include <linux/module.h>
+#include <linux/kernel.h>
+#include <linux/init.h>
+
+static int __init @@NAME_SAN@@_init(void)
+{
+	pr_info("@@NAME@@: loaded\n");
+	return 0;
+}
+
+static void __exit @@NAME_SAN@@_exit(void)
+{
+	pr_info("@@NAME@@: unloaded\n");
+}
+
+module_init(@@NAME_SAN@@_init);
+module_exit(@@NAME_SAN@@_exit);
+
+MODULE_LICENSE("@@MODULE_LICENSE@@");
+MODULE_AUTHOR("@@MAINTAINER@@");
+MODULE_DESCRIPTION("@@DESCRIPTION@@");
+MODULE_VERSION("@@VERSION@@");

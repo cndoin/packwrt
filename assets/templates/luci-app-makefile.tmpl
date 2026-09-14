@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: @@LICENSE@@
+# Copyright (C) @@YEAR@@ @@MAINTAINER@@
+
+include $(TOPDIR)/rules.mk
+
+LUCI_TITLE:=@@TITLE@@
+LUCI_DEPENDS:=+luci-base
+LUCI_PKGARCH:=all
+LUCI_DESCRIPTION:=@@DESCRIPTION@@
+
+PKG_NAME:=@@NAME@@
+PKG_VERSION:=@@VERSION@@
+PKG_RELEASE:=@@RELEASE@@
+
+PKG_LICENSE:=@@LICENSE@@
+PKG_MAINTAINER:=@@MAINTAINER@@
+
+include ../../luci.mk
+
+# luci.mk already registers this package (and one luci-i18n-<app>-<lang> package per
+# po/<lang>/ directory) with the build system. Do NOT register it again here.
+#
+# If this app also ships a native helper package, depend on it at runtime, e.g.
+#   LUCI_DEPENDS:=+luci-base +@@BASENAME@@-helper

@@ -1,0 +1,40 @@
+# Normalise every text file to LF on checkout, on every platform.
+#
+# This is a correctness requirement, not a style preference: the templates in
+# assets/templates/ are copied verbatim into generated packages, and a Makefile
+# or shell script with CRLF line endings either fails to build ("missing
+# separator", "not found") or silently misbehaves on the target device.
+* text=auto eol=lf
+
+# Templates must stay byte-for-byte predictable.
+*.tmpl text eol=lf
+Makefile text eol=lf
+*.mk text eol=lf
+
+# Scripts shipped to a Linux target.
+*.sh text eol=lf
+*.init text eol=lf
+*.defaults text eol=lf
+*.uc text eol=lf
+*.config text eol=lf
+
+# Source and tooling.
+*.py text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# PowerShell parses LF correctly on 5.1+, and keeping it LF avoids every
+# "why does this file differ on Windows" problem.
+*.ps1 text eol=lf
+
+# Binary payloads - never touched.
+*.png binary
+*.jpg binary
+*.gif binary
+*.gz binary
+*.xz binary
+*.zip binary
+*.ipk binary
+*.apk binary

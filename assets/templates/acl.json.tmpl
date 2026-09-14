@@ -1,0 +1,17 @@
+{
+	"@@NAME@@": {
+		"description": "Grant access to @@TITLE@@",
+		"read": {
+			"ubus": {
+				"luci.@@BASENAME@@": [ "status" ]
+			},
+			"uci": [ "@@BASENAME@@" ]
+		},
+		"write": {
+			"ubus": {
+				"luci.@@BASENAME@@": [ "restart", "set_log_level" ]
+			},
+			"uci": [ "@@BASENAME@@" ]
+		}
+	}
+}
