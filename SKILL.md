@@ -1,5 +1,5 @@
 ---
-name: openwrt-package-dev
+name: packwrt
 description: "Develop, package, build and test OpenWrt software packages end-to-end. Use this skill whenever the task involves OpenWrt, ImmortalWrt or LEDE plugin and add-on development, LuCI web app development, package Makefile authoring, .ipk (opkg) or .apk (apk) artifact building, OpenWrt SDK, Docker or GitHub Actions build pipelines, custom feed repositories, procd init scripts, UCI configuration and uci-defaults, rpcd plus ACL wiring, or installing and testing a package on a router or in a QEMU/rootfs container. Trigger on phrases such as 'OpenWrt 插件', 'OpenWrt 软件包', '写个 luci-app', '打包 ipk', '编译 apk', 'openwrt package', 'feeds 源', 'opkg install 自制包', 'OpenWrt SDK 编译', '路由器插件开发', or any request to port software to OpenWrt."
 license: MIT
 agent_created: true
@@ -29,6 +29,69 @@ packaged and verified with the minimum number of moving parts.
    whenever `PKG_VERSION` changes. `md5` is legacy; `PKG_MD5SUM` should not be used for new packages.
 7. Bump `PKG_RELEASE` (not `PKG_VERSION`) when the *packaging* changes but the upstream version stays
    the same. Reset it to `1` when `PKG_VERSION` changes.
+
+## Operating rules for the executing agent
+
+Follow these before writing code. Every rule here is here because breaking it
+produced a package that built, installed, and then silently did nothing.
+
+### Plan before acting
+
+Write a numbered plan and list the assumptions it rests on **before** creating or
+editing a file:
+
+```
+Plan
+1. Target: OpenWrt <release> / <target> / <subtarget> / <arch>   [source: user | device]
+2. Artifact: .ipk | .apk                                          [derived from release]
+3. Package type: <type>                                           [source: user]
+4. Scaffold -> 5. Validate until 0 errors -> 6. Build -> 7. Inspect, install, run test.sh
+Assumptions to confirm: <anything the user has not supplied>
+```
+
+If the plan depends on a fact you do not have, stop and ask. Do not proceed on a guess.
+
+### Never invent these
+
+| Fact | Where it must come from |
+| --- | --- |
+| Release / target / subtarget / architecture | the user, or `cat /etc/openwrt_release` on the device |
+| `PKG_HASH` | **compute it** with `sha256sum` on the downloaded tarball |
+| Licence and SPDX id | the upstream `LICENSE` / `COPYING` - read it |
+| SDK container tag | `references/build-and-test.md` or openwrt.org |
+| LuCI API names, `menu.d` / `acl.d` keys | `references/luci-app-guide.md` |
+| Dependency package names | grep the feed - do not assume `libfoo` exists |
+| Whether the artifact is `.ipk` or `.apk` | derive from the release: `<=24.10` ipk, `>=25.12` apk |
+
+If a source is unavailable, say "I could not verify this" and ask. A wrong hash or a
+made-up dependency only fails after a full build.
+
+### Verify, then report real output
+
+Never say "done" or "should work". Run the command and quote the actual output:
+
+- Scaffolded? run `validate_package.py`, quote `0 error(s)`.
+- Built? run `inspect_artifact.py`, quote the checks.
+- Installed? run the package's `test.sh`, quote the exit status.
+
+If a step cannot run in this environment (no Docker, no device), say so and name the
+step the user must run. Never simulate a result you did not observe.
+
+### Failure protocol
+
+1. Read the actual error. 2. Look it up in `references/troubleshooting.md`.
+3. Fix and re-run. 4. After **two** failed attempts, stop and report: the exact
+command, the exact error, what you tried, and what you need.
+
+### Definition of done
+
+- [ ] Target release and architecture confirmed with the user or the device
+- [ ] `validate_package.py` reports **0 errors** (quoted in the reply)
+- [ ] `PKG_LICENSE` and `PKG_MAINTAINER` set, licence verified against upstream
+- [ ] Artifact inspected with `inspect_artifact.py` (quoted)
+- [ ] `test.sh` exercises the feature, not merely the file list
+- [ ] `fix_exec_bits.py` run if the package ships anything under `root/`
+- [ ] Anything unverifiable here is listed explicitly as a follow-up
 
 ## Platform support (check this before promising a build)
 

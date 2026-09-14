@@ -4,6 +4,54 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+Nothing has been published yet, so everything below is still unreleased.
+
+### Changed
+
+- **Renamed to PackWrt** (slug `packwrt`). The old working name was
+  `openwrt-package-dev`; the skill directory, the frontmatter name, the packaged
+  zip and every reference now use `packwrt`.
+- Templates renamed for clarity: `luci-form.js.tmpl` -> `luci-view-form.js.tmpl`,
+  `luci-view.js.tmpl` -> `luci-view-status.js.tmpl`,
+  `gh-action-build.yml.tmpl` -> `github-actions-build.yml.tmpl`.
+
+### Fixed
+
+- Passing a file where a directory was expected made `validate_package.py` and
+  `fix_exec_bits.py` raise `NotADirectoryError`.
+- `--out` pointing at a file made `scaffold_package.py` raise `FileNotFoundError`.
+- `fix_exec_bits.py` exited 1 on an empty tree; as an idempotent fixer it now warns
+  and exits 0, so a feed root with nothing to fix does not fail CI.
+
+### Added
+
+- `INSTALL.md` - the canonical, bilingual install guide (all platforms, verify,
+  update, uninstall, troubleshooting).
+- `AGENTS.md` - install and operating instructions for AI agents, including the
+  anti-hallucination rules and a plan-first workflow.
+- An "Operating rules for the executing agent" section in `SKILL.md`: plan before
+  acting, never invent the release/architecture/hash/licence, verify with real
+  output, and a two-attempt failure protocol.
+- 7 robustness regression tests (30 total): bad-input handling, deterministic
+  output, `--force` semantics, and orphaned-template detection.
+- Test suite now shares one generated tree per package type, cutting process
+  startups roughly in half.
+
+### Performance
+
+Measured on Windows with Python 3.13 (interpreter startup alone is ~0.32 s):
+
+| Operation | Wall time |
+| --- | --- |
+| `scaffold_package.py` (one package) | ~0.31 s |
+| `validate_package.py` on 20 packages | ~0.32 s |
+| `check_env.py` | ~0.75 s |
+| full self-test suite (30 tests) | ~12 s |
+
+Runtime is dominated by Python process startup, not by the tooling.
+
 ## [1.0.0] - 2026-09-14
 
 First public release.

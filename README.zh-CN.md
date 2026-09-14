@@ -1,5 +1,4 @@
-# openwrt-package-dev
-
+# PackWrt
 [![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
 <!-- 推送到 GitHub 后，把上面的 OWNER/REPO 换成你的仓库路径。 -->
 
@@ -37,38 +36,45 @@ OpenWrt 插件开发有三个高频翻车点，而且都是「不撞上去不知
 
 本项目不安装任何东西，没有 `pip install` 步骤。
 
+实测（Windows + Python 3.13，该机器上单是解释器启动就要约 0.32 秒）：
+`scaffold_package.py` 约 0.31 秒，`validate_package.py` 校验 20 个包约 0.32 秒，
+30 项自测全套约 12 秒。也就是说耗时几乎全部来自 Python 进程启动，而不是本工具的代码。
+
 ## 安装
+
+> 完整安装说明（各平台、验证、更新、卸载、常见问题）见 [INSTALL.md](INSTALL.md)。
+> **AI Agent 请改读 [AGENTS.md](AGENTS.md)** —— 同样的命令，外加「不许编造信息」的执行规则。
 
 **方式 A —— 放进技能目录**（推荐，Agent 会自动识别）
 
 ```sh
 git clone https://github.com/OWNER/REPO.git
-cp -r REPO ~/.workbuddy/skills/openwrt-package-dev
+cp -r REPO ~/.workbuddy/skills/packwrt
 ```
 
 Windows PowerShell：
 
 ```powershell
 git clone https://github.com/OWNER/REPO.git
-Copy-Item -Recurse REPO "$HOME\.workbuddy\skills\openwrt-package-dev"
+Copy-Item -Recurse REPO "$HOME\.workbuddy\skills\packwrt"
 ```
 
 **方式 B —— 用打包好的 zip**（解压到 `~/.workbuddy/skills/`）
 
 ```sh
-make package     # 生成 dist/openwrt-package-dev.zip
+make package     # 生成 dist/packwrt.zip
 ```
 
 **方式 C —— 直接克隆到技能目录**
 
 ```sh
-git clone https://github.com/OWNER/REPO.git ~/.workbuddy/skills/openwrt-package-dev
+git clone https://github.com/OWNER/REPO.git ~/.workbuddy/skills/packwrt
 ```
 
 验证安装：
 
 ```sh
-python ~/.workbuddy/skills/openwrt-package-dev/scripts/check_env.py
+python ~/.workbuddy/skills/packwrt/scripts/check_env.py
 ```
 
 ## 快速开始
@@ -158,7 +164,7 @@ python scripts/inspect_artifact.py my-feed/bin/packages/*/*/*.apk
 │   ├── licensing.md
 │   └── troubleshooting.md
 ├── scripts/                     # 纯标准库 Python 工具
-├── tests/test_skill.py          # 21 项自测，三个平台都能跑
+├── tests/test_skill.py          # 30 项自测，三个平台都能跑
 ├── assets/templates/            # 27 个模板，打包逻辑的唯一事实来源
 └── .github/workflows/ci.yml     # Ubuntu + macOS + Windows，Python 3.10 与 3.13
 ```

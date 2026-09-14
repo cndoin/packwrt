@@ -1,11 +1,11 @@
-# Maintainer helpers for the openwrt-package-dev skill.
+# Maintainer helpers for PackWrt.
 #
 # The skill itself has no build step - these targets are for developing and
 # testing the tooling. Everything runs on Windows, macOS and Linux, and needs
 # nothing but Python 3.8+ (no Docker, no network).
 
 PYTHON ?= python3
-SKILL_NAME := openwrt-package-dev
+SKILL_NAME := packwrt
 DEMO_MAINT := "Demo Maintainer <demo@example.com>"
 
 .PHONY: help test check env scaffold install package clean

@@ -46,6 +46,17 @@ def write_text_lf(path: pathlib.Path, content: str) -> None:
 
 TYPES = ("luci-app", "c-binary", "c-daemon", "script", "library", "kernel-module")
 
+# Templates written at the feed root for every package, on top of whatever the
+# selected type needs. Defined once and imported by the tests: duplicating this
+# list is how a renamed template silently becomes an orphan.
+ALWAYS_TEMPLATES = (
+    "test.sh.tmpl",
+    "package-readme.md.tmpl",
+    "github-actions-build.yml.tmpl",
+    "build-in-docker.sh.tmpl",
+    "build-in-docker.ps1.tmpl",
+)
+
 PLACEHOLDER = re.compile(r"@@([A-Z0-9_]+)@@")
 
 # Blocks inside a Makefile whose body is shell commands and therefore must be
@@ -172,8 +183,8 @@ def plan_for(pkg_type: str, name: str, base: str) -> list[tuple[str, str, bool]]
     if pkg_type == "luci-app":
         return [
             ("Makefile", "luci-app-makefile.tmpl", False),
-            (f"htdocs/luci-static/resources/view/{base}/form.js", "luci-form.js.tmpl", False),
-            (f"htdocs/luci-static/resources/view/{base}/status.js", "luci-view.js.tmpl", False),
+            (f"htdocs/luci-static/resources/view/{base}/form.js", "luci-view-form.js.tmpl", False),
+            (f"htdocs/luci-static/resources/view/{base}/status.js", "luci-view-status.js.tmpl", False),
             (f"root/usr/share/luci/menu.d/{name}.json", "menu.json.tmpl", False),
             (f"root/usr/share/rpcd/acl.d/{name}.json", "acl.json.tmpl", False),
             (f"root/usr/share/rpcd/ucode/{base}.uc", "rpcd-ucode.uc.tmpl", True),
@@ -312,14 +323,7 @@ def main() -> int:
         "TEST_BODY": test_body,
     }
 
-    always = [
-        "test.sh.tmpl",
-        "package-readme.md.tmpl",
-        "gh-action-build.yml.tmpl",
-        "build-in-docker.sh.tmpl",
-        "build-in-docker.ps1.tmpl",
-    ]
-    planned = [t for _, t, _ in plan_for(args.type, name, base)] + always
+    planned = [t for _, t, _ in plan_for(args.type, name, base)] + list(ALWAYS_TEMPLATES)
     missing = sorted({t for t in planned if not (TEMPLATES / t).exists()})
     if missing:
         sys.exit(f"ERROR: missing templates: {', '.join(missing)}")
@@ -372,7 +376,7 @@ def main() -> int:
 
         emit(
             out_root / ".github" / "workflows" / "build-package.yml",
-            render("gh-action-build.yml.tmpl", ctx),
+            render("github-actions-build.yml.tmpl", ctx),
             False,
         )
         emit(out_root / "build-in-docker.sh", render("build-in-docker.sh.tmpl", ctx), True)

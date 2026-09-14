@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Self-test for the openwrt-package-dev tooling.
+"""Self-test for the PackWrt tooling.
 
 Standard library only, no Docker, no network - safe to run on Windows, macOS and
 Linux, and that is the point: CI runs it on all three to prove the tooling behaves
@@ -135,35 +135,41 @@ def build_apk(path: pathlib.Path, payload: bytes, exec_mode: int = 0o755, extra=
 # tests
 # --------------------------------------------------------------------------- #
 
+# One package name per type. Every test below reuses the same generated tree, so
+# the suite pays for six scaffold runs instead of eleven - process startup, not
+# our code, is what makes this suite take seconds.
+UNIQUE_NAMES = {
+    "luci-app": "luci-app-t1",
+    "c-binary": "t1-cbin",
+    "c-daemon": "t1-daemon",
+    "script": "t1-script",
+    "library": "t1-lib",
+    "kernel-module": "t1-kmod",
+}
+
+
 class ScaffoldTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls._tmp = tempfile.TemporaryDirectory(prefix="owrt-scaffold-")
         cls.feed = pathlib.Path(cls._tmp.name) / "feed"
         cls.feed.mkdir(parents=True)
+        for pkg_type, name in UNIQUE_NAMES.items():
+            scaffold(cls.feed, pkg_type, name)
 
     @classmethod
     def tearDownClass(cls):
         cls._tmp.cleanup()
 
     def test_every_type_generates(self):
-        unique = {
-            "luci-app": "luci-app-t1",
-            "c-binary": "t1-cbin",
-            "c-daemon": "t1-daemon",
-            "script": "t1-script",
-            "library": "t1-lib",
-            "kernel-module": "t1-kmod",
-        }
-        for pkg_type in PKG_TYPES:
+        for pkg_type, name in UNIQUE_NAMES.items():
+            pkg = self.feed / name
             with self.subTest(type=pkg_type):
-                pkg = scaffold(self.feed, pkg_type, unique[pkg_type])
                 self.assertTrue((pkg / "Makefile").is_file(), "Makefile missing")
                 self.assertTrue((pkg / "test.sh").is_file(), "test.sh missing")
                 self.assertTrue((pkg / "README.md").is_file(), "README.md missing")
 
     def test_feed_level_extras_are_generated(self):
-        scaffold(self.feed, "c-binary", "extras")
         self.assertTrue((self.feed / "build-in-docker.sh").is_file())
         self.assertTrue((self.feed / "build-in-docker.ps1").is_file())
         self.assertTrue((self.feed / ".github/workflows/build-package.yml").is_file())
@@ -173,21 +179,23 @@ class ScaffoldTests(unittest.TestCase):
         self.assertIn("/feed", snippet)
 
     def test_luci_app_layout(self):
-        pkg = scaffold(self.feed, "luci-app", "luci-app-t2")
+        name = UNIQUE_NAMES["luci-app"]
+        base = name.split("-", 2)[2]  # luci-app-t1 -> t1
+        pkg = self.feed / name
         for rel in (
-            "htdocs/luci-static/resources/view/t2/form.js",
-            "htdocs/luci-static/resources/view/t2/status.js",
-            "root/usr/share/luci/menu.d/luci-app-t2.json",
-            "root/usr/share/rpcd/acl.d/luci-app-t2.json",
-            "root/usr/share/rpcd/ucode/t2.uc",
-            "root/etc/uci-defaults/80_t2",
-            "root/etc/config/t2",
+            f"htdocs/luci-static/resources/view/{base}/form.js",
+            f"htdocs/luci-static/resources/view/{base}/status.js",
+            f"root/usr/share/luci/menu.d/{name}.json",
+            f"root/usr/share/rpcd/acl.d/{name}.json",
+            f"root/usr/share/rpcd/ucode/{base}.uc",
+            f"root/etc/uci-defaults/80_{base}",
+            f"root/etc/config/{base}",
         ):
             with self.subTest(file=rel):
                 self.assertTrue((pkg / rel).is_file(), rel)
 
     def test_recipe_lines_use_tabs(self):
-        pkg = scaffold(self.feed, "c-daemon", "tabcheck")
+        pkg = self.feed / UNIQUE_NAMES["c-daemon"]
         text = (pkg / "Makefile").read_text(encoding="utf-8")
         self.assertIn("\t", text)
         in_cmd = False
@@ -202,14 +210,14 @@ class ScaffoldTests(unittest.TestCase):
                 self.fail(f"line {number} is space-indented inside a command block: {line!r}")
 
     def test_generated_files_use_lf(self):
-        pkg = scaffold(self.feed, "c-daemon", "lfcheck")
+        pkg = self.feed / UNIQUE_NAMES["c-daemon"]
         for path in pkg.rglob("*"):
             if path.is_file():
                 with self.subTest(file=path.name):
                     self.assertNotIn(b"\r\n", path.read_bytes(), f"CRLF in {path}")
 
     def test_generated_text_files_are_ascii(self):
-        pkg = scaffold(self.feed, "luci-app", "luci-app-t3")
+        pkg = self.feed / UNIQUE_NAMES["luci-app"]
         for path in sorted(pkg.rglob("*")):
             if not path.is_file():
                 continue
@@ -542,10 +550,9 @@ class RobustnessTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_every_template_is_referenced_by_the_generator(self):
-        referenced = {
-            "test.sh.tmpl", "package-readme.md.tmpl", "gh-action-build.yml.tmpl",
-            "build-in-docker.sh.tmpl", "build-in-docker.ps1.tmpl",
-        }
+        # Import the list instead of restating it - a renamed template must not be
+        # able to go unnoticed here.
+        referenced = set(sp.ALWAYS_TEMPLATES)
         for pkg_type in PKG_TYPES:
             name = "luci-app-demo" if pkg_type == "luci-app" else "demo"
             referenced.update(t for _, t, _ in sp.plan_for(pkg_type, name, "demo"))

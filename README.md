@@ -1,5 +1,4 @@
-# openwrt-package-dev
-
+# PackWrt
 [![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
 <!-- Replace OWNER/REPO above with your GitHub path once the repository is pushed. -->
 
@@ -41,38 +40,48 @@ that catches roughly 25 real failure modes before you spend build time.
 
 Nothing is installed by this project. There is no `pip install` step.
 
+Measured on Windows with Python 3.13, where the interpreter startup alone is
+~0.32 s: `scaffold_package.py` takes ~0.31 s, `validate_package.py` over 20
+packages takes ~0.32 s, and the whole 30-test suite takes ~12 s. In other words
+runtime is dominated by Python process startup, not by this tooling.
+
 ## Install
+
+> The complete install reference - every platform, verification, update, uninstall
+> and troubleshooting - lives in [INSTALL.md](INSTALL.md).
+> **AI agents should read [AGENTS.md](AGENTS.md)** instead: it has the same commands
+> plus the rules for not inventing facts.
 
 **A — skills directory** (recommended; the agent picks it up automatically)
 
 ```sh
 git clone https://github.com/OWNER/REPO.git
-cp -r REPO ~/.workbuddy/skills/openwrt-package-dev
+cp -r REPO ~/.workbuddy/skills/packwrt
 ```
 
 On Windows PowerShell:
 
 ```powershell
 git clone https://github.com/OWNER/REPO.git
-Copy-Item -Recurse REPO "$HOME\.workbuddy\skills\openwrt-package-dev"
+Copy-Item -Recurse REPO "$HOME\.workbuddy\skills\packwrt"
 ```
 
 **B — from the packaged zip** (unzip into `~/.workbuddy/skills/`)
 
 ```sh
-make package     # writes dist/openwrt-package-dev.zip
+make package     # writes dist/packwrt.zip
 ```
 
 **C — clone straight in**
 
 ```sh
-git clone https://github.com/OWNER/REPO.git ~/.workbuddy/skills/openwrt-package-dev
+git clone https://github.com/OWNER/REPO.git ~/.workbuddy/skills/packwrt
 ```
 
 Verify the install:
 
 ```sh
-python ~/.workbuddy/skills/openwrt-package-dev/scripts/check_env.py
+python ~/.workbuddy/skills/packwrt/scripts/check_env.py
 ```
 
 ## Quick start
@@ -163,7 +172,7 @@ handles them:
 │   ├── licensing.md
 │   └── troubleshooting.md
 ├── scripts/                     # standard-library Python tools
-├── tests/test_skill.py          # 21 checks, runs on all three platforms
+├── tests/test_skill.py          # 30 checks, runs on all three platforms
 ├── assets/templates/            # 27 templates; the single source of packaging truth
 └── .github/workflows/ci.yml     # Ubuntu + macOS + Windows, Python 3.10 and 3.13
 ```
