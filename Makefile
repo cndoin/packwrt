@@ -41,11 +41,11 @@ scaffold:
 	$(PYTHON) scripts/validate_package.py build/demo-feed
 
 install:
-	$(PYTHON) -c "import shutil,pathlib; d=pathlib.Path.home()/'.workbuddy'/'skills'/'$(SKILL_NAME)'; shutil.rmtree(d, ignore_errors=True); shutil.copytree('.', d, ignore=shutil.ignore_patterns('__pycache__','.git','dist','build'))"
+	$(PYTHON) -c "import shutil,pathlib; d=pathlib.Path.home()/'.workbuddy'/'skills'/'$(SKILL_NAME)'; shutil.rmtree(d, ignore_errors=True); shutil.copytree('.', d, ignore=shutil.ignore_patterns('__pycache__','.git','dist','build','bin','dl','staging_dir'))"
 	@echo "installed to ~/.workbuddy/skills/$(SKILL_NAME)"
 
 package:
-	$(PYTHON) -c "import pathlib,zipfile; skip={'.git','__pycache__','dist','build'}; out=pathlib.Path('dist'); out.mkdir(exist_ok=True); zf=out/'$(SKILL_NAME).zip'; z=zipfile.ZipFile(zf,'w',zipfile.ZIP_DEFLATED); [z.write(p, pathlib.Path('$(SKILL_NAME)')/p.relative_to('.')) for p in sorted(pathlib.Path('.').rglob('*')) if p.is_file() and not any(s in p.parts for s in skip)]; z.close(); print('wrote', zf)"
+	$(PYTHON) -c "import pathlib,zipfile; skip={'.git','__pycache__','dist','build','bin','dl','staging_dir'}; out=pathlib.Path('dist'); out.mkdir(exist_ok=True); zf=out/'$(SKILL_NAME).zip'; z=zipfile.ZipFile(zf,'w',zipfile.ZIP_DEFLATED); [z.write(p, pathlib.Path('$(SKILL_NAME)')/p.relative_to('.')) for p in sorted(pathlib.Path('.').rglob('*')) if p.is_file() and not any(s in p.parts for s in skip)]; z.close(); print('wrote', zf)"
 	@echo "wrote dist/$(SKILL_NAME).zip"
 
 clean:
