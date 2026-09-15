@@ -15,6 +15,7 @@ from __future__ import annotations
 import io
 import json
 import pathlib
+import shutil
 import struct
 import subprocess
 import sys
@@ -243,6 +244,45 @@ class ScaffoldTests(unittest.TestCase):
         self.assertNotEqual(proc.returncode, 0)
         self.assertIn("underscore", proc.stdout + proc.stderr)
 
+    def test_luci_form_uses_named_section(self):
+        name = UNIQUE_NAMES["luci-app"]
+        base = name.split("-", 2)[2]
+        form_js = (self.feed / name / f"htdocs/luci-static/resources/view/{base}/form.js").read_text(encoding="utf-8")
+        self.assertIn(f"m.section(form.NamedSection, 'main', '{base}'", form_js)
+
+    def test_uci_defaults_sets_enabled_option(self):
+        name = UNIQUE_NAMES["luci-app"]
+        base = name.split("-", 2)[2]
+        defaults_text = (self.feed / name / f"root/etc/uci-defaults/80_{base}").read_text(encoding="utf-8")
+        self.assertIn(f"set {base}.main.enabled='1'", defaults_text)
+
+        daemon_name = UNIQUE_NAMES["c-daemon"]
+        daemon_defaults = (self.feed / daemon_name / f"files/{daemon_name}.defaults").read_text(encoding="utf-8")
+        self.assertIn(f"set {daemon_name}.main.enabled='1'", daemon_defaults)
+
+    def test_script_package_specifies_pkgarch_all(self):
+        name = UNIQUE_NAMES["script"]
+        makefile_text = (self.feed / name / "Makefile").read_text(encoding="utf-8")
+        self.assertIn("PKGARCH:=all", makefile_text)
+
+    def test_library_makefile_creates_symlinks(self):
+        name = UNIQUE_NAMES["library"]
+        src_makefile = (self.feed / name / "src/Makefile").read_text(encoding="utf-8")
+        self.assertIn("ln -sf $(SONAME) $(LIB).$(SOMAJOR)", src_makefile)
+        self.assertIn("ln -sf $(LIB).$(SOMAJOR) $(LIB)", src_makefile)
+
+    def test_test_sh_has_default_fallback(self):
+        for name in UNIQUE_NAMES.values():
+            text = (self.feed / name / "test.sh").read_text(encoding="utf-8")
+            self.assertIn('PKG="${1:-', text)
+            self.assertIn('VER="${2:-', text)
+
+    def test_readme_has_clean_opkg_install_command(self):
+        for name in UNIQUE_NAMES.values():
+            text = (self.feed / name / "README.md").read_text(encoding="utf-8")
+            self.assertIn("opkg install ./", text)
+            self.assertNotIn('"', text.split("opkg install ./")[1].split(".ipk")[0])
+
 
 class ValidateTests(unittest.TestCase):
     @classmethod
@@ -419,6 +459,54 @@ class ExecBitTests(unittest.TestCase):
         self.assertFalse(fb.needs_exec(self.feed / "luci-app-x1/README.md"))
         self.assertFalse(fb.needs_exec(self.feed / "luci-app-x1/Makefile"))
 
+    def test_feed_level_build_script_needs_the_bit(self):
+        # build-in-docker.sh lives at the feed root, outside every package tree,
+        # and is meant to be run as ./build-in-docker.sh - so it must be included.
+        self.assertTrue(fb.needs_exec(self.feed / "build-in-docker.sh"))
+        self.assertFalse(fb.needs_exec(self.feed / "build-in-docker.ps1"))
+        self.assertFalse(fb.needs_exec(self.feed / "feeds.conf.default.snippet"))
+
+    @unittest.skipUnless(shutil.which("git"), "git is not installed")
+    def test_git_index_mode_is_actually_updated(self):
+        # The bit can only travel to a build host through the git index, so the
+        # fix must be observable in `git ls-files -s`, not just claimed.
+        def git(*args: str) -> subprocess.CompletedProcess:
+            return subprocess.run(
+                ["git", *args], cwd=str(self.feed), capture_output=True, text=True,
+                encoding="utf-8", errors="replace", check=False,
+            )
+
+        git("init", "-q")
+        git("config", "user.email", "t@example.com")
+        git("config", "user.name", "Test User")
+        git("add", "-A")
+
+        proc = run_script("fix_exec_bits.py", str(self.feed))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+        listing = git("ls-files", "-s").stdout
+        modes = {}
+        for line in listing.splitlines():
+            meta, path = line.split("\t", 1)
+            modes[path] = meta.split(" ", 1)[0]
+
+        pkg = "luci-app-x1"
+        for rel in (
+            f"{pkg}/test.sh",
+            f"{pkg}/root/etc/uci-defaults/80_x1",
+            f"{pkg}/root/usr/share/rpcd/ucode/x1.uc",
+            "build-in-docker.sh",
+        ):
+            with self.subTest(file=rel):
+                self.assertEqual(modes.get(rel), "100755", f"{rel} not executable in git index")
+        # data files must not be flipped to 755
+        self.assertEqual(modes.get(f"{pkg}/Makefile"), "100644")
+        self.assertEqual(modes.get(f"{pkg}/README.md"), "100644")
+
+        # and --check must now be satisfied
+        check = run_script("fix_exec_bits.py", str(self.feed), "--check")
+        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
     def test_check_mode_exits_zero_when_nothing_is_required(self):
         proc = run_script("fix_exec_bits.py", str(self.feed / "luci-app-x1"), "--check")
         # On POSIX the scaffold already chmods these; on Windows there is no bit, so
@@ -533,6 +621,33 @@ class RobustnessTests(unittest.TestCase):
         )
         self.assertEqual(forced.returncode, 0, forced.stdout + forced.stderr)
 
+    def test_absurdly_long_name_is_rejected_not_crashed(self):
+        # A 300-char name passed the character-class check but made mkdir raise
+        # OSError (path too long) straight to stderr as a traceback. Reject it
+        # with a readable message, and never let it reach the filesystem.
+        proc = run_script(
+            "scaffold_package.py", "--type", "script", "--name", "n" * 300,
+            "--out", str(self.base / "longname"),
+        )
+        self.assertNotEqual(proc.returncode, 0, "a 300-char name must be rejected")
+        self.assertNotIn("Traceback", proc.stdout + proc.stderr)
+        blob = proc.stdout + proc.stderr
+        self.assertTrue(
+            "too long" in blob or "limit" in blob,
+            f"rejection should explain the length problem, got: {blob!r}",
+        )
+
+    def test_name_at_the_length_limit_still_works(self):
+        # The limit must be generous enough for any real package name.
+        longest = "a" * sp.MAX_NAME_LEN
+        feed = self.base / "limitfeed"
+        proc = run_script(
+            "scaffold_package.py", "--type", "script", "--name", longest,
+            "--out", str(feed),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertTrue((feed / longest / "Makefile").is_file())
+
     def test_scaffold_output_is_deterministic(self):
         # Both feed roots share a basename: @@REPO@@ is derived from it and appears
         # in the generated README, so differing names would be a false difference.
@@ -560,6 +675,35 @@ class RobustnessTests(unittest.TestCase):
         self.assertEqual(
             on_disk - referenced, set(), f"orphaned templates: {sorted(on_disk - referenced)}",
         )
+
+    def test_feed_repo_name_with_spaces_is_sanitized(self):
+        feed = self.base / "feed with spaces"
+        scaffold(feed, "script", "testpkg")
+        snippet = (feed / "feeds.conf.default.snippet").read_text(encoding="utf-8")
+        self.assertNotIn("src-link feed with spaces", snippet)
+        self.assertIn("src-link feed-with-spaces /feed", snippet)
+
+    def test_single_makefile_path_can_be_validated(self):
+        feed = self.base / "singlefeed"
+        pkg = scaffold(feed, "script", "singlescript")
+        proc = run_script("validate_package.py", str(pkg / "Makefile"))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("0 error(s)", proc.stdout)
+
+    def test_single_makefile_path_can_be_fixed(self):
+        feed = self.base / "fixfeed"
+        pkg = scaffold(feed, "script", "fixscript")
+        proc = run_script("fix_exec_bits.py", str(pkg / "Makefile"), "--check")
+        self.assertIn(proc.returncode, (0, 1), proc.stdout + proc.stderr)
+        self.assertNotIn("Traceback", proc.stdout + proc.stderr)
+
+    def test_feed_level_script_scanned_when_no_packages_present(self):
+        feed = self.base / "emptyfeed"
+        feed.mkdir(parents=True, exist_ok=True)
+        (feed / "build-in-docker.sh").write_text("#!/bin/sh\necho ok\n", encoding="utf-8")
+        proc = run_script("fix_exec_bits.py", str(feed), "--check")
+        self.assertIn(proc.returncode, (0, 1), proc.stdout + proc.stderr)
+        self.assertNotIn("Traceback", proc.stdout + proc.stderr)
 
 
 if __name__ == "__main__":

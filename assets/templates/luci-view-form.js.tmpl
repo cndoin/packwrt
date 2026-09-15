@@ -10,8 +10,7 @@ return view.extend({
 		m = new form.Map('@@BASENAME@@', _('@@TITLE@@'),
 			_('Configuration for @@TITLE@@.'));
 
-		s = m.section(form.TypedSection, 'main', _('General'));
-		s.anonymous = true;
+		s = m.section(form.NamedSection, 'main', '@@BASENAME@@', _('General'));
 
 		o = s.option(form.Flag, 'enabled', _('Enable'));
 		o.rmempty = false;

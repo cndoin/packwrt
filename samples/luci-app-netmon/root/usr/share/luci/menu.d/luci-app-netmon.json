@@ -1,0 +1,25 @@
+{
+	"admin/services/netmon": {
+		"title": "NetMon",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "netmon/form"
+		},
+		"depends": {
+			"acl": [ "luci-app-netmon" ],
+			"uci": { "netmon": true }
+		}
+	},
+	"admin/services/netmon/status": {
+		"title": "Status",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "netmon/status"
+		},
+		"depends": {
+			"acl": [ "luci-app-netmon" ]
+		}
+	}
+}

@@ -15,6 +15,8 @@ all: $(SONAME)
 
 $(SONAME): main.o
 	$(CC) -shared -Wl,-soname,$(LIB).$(SOMAJOR) -o $@ $^ $(LDFLAGS)
+	ln -sf $(SONAME) $(LIB).$(SOMAJOR)
+	ln -sf $(LIB).$(SOMAJOR) $(LIB)
 
 main.o: @@NAME@@.c @@NAME@@.h
 	$(CC) $(CFLAGS) -c -o $@ $<

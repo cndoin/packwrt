@@ -28,7 +28,7 @@ Or let CI do it: `.github/workflows/build-package.yml` (uses `openwrt/gh-action-
 
 ```sh
 # OpenWrt 24.10 and older (.ipk / opkg)
-opkg install ./@@PKG_OUT_NAME@@"_@@VERSION@@-r@@RELEASE@@_all.ipk"
+opkg install ./@@PKG_OUT_NAME@@_@@VERSION@@-@@RELEASE@@_all.ipk
 
 # OpenWrt 25.12 and newer (.apk / apk) - self-built packages are unsigned
 apk add --allow-untrusted ./@@PKG_OUT_NAME@@-@@VERSION@@-r@@RELEASE@@.apk

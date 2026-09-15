@@ -6,7 +6,8 @@
 [ -f /etc/config/@@BASENAME@@ ] || touch /etc/config/@@BASENAME@@
 
 uci -q batch <<-EOF
-	set @@BASENAME@@.main=enabled
+	set @@BASENAME@@.main=@@BASENAME@@
+	set @@BASENAME@@.main.enabled='1'
 	set @@BASENAME@@.main.log_level='info'
 	set @@BASENAME@@.main.interval='60'
 	commit @@BASENAME@@

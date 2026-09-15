@@ -616,12 +616,15 @@ def main() -> int:
             total_errors += 1
             continue
         if not root.is_dir():
-            print(
-                f"ERROR: {root.as_posix()} is a file; give a package directory or a feed root",
-                file=sys.stderr,
-            )
-            total_errors += 1
-            continue
+            if root.is_file() and root.name == "Makefile":
+                root = root.parent
+            else:
+                print(
+                    f"ERROR: {root.as_posix()} is a file; give a package directory, Makefile or a feed root",
+                    file=sys.stderr,
+                )
+                total_errors += 1
+                continue
         packages = find_packages(root)
         if not packages:
             print(f"ERROR: no package (directory containing a Makefile) found in {root}", file=sys.stderr)

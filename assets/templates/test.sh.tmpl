@@ -14,8 +14,8 @@
 
 set -u
 
-PKG="$1"
-VER="$2"
+PKG="${1:-@@PKG_OUT_NAME@@}"
+VER="${2:-@@VERSION@@}"
 
 case "$PKG" in
 "@@PKG_OUT_NAME@@")

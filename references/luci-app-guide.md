@@ -159,8 +159,7 @@ return view.extend({
 		m = new form.Map('example', _('Example'),
 			_('Configuration for Example. Status: <em>%s</em>').format(status.running ? _('running') : _('stopped')));
 
-		s = m.section(form.TypedSection, 'main', _('General'));
-		s.anonymous = true;
+		s = m.section(form.NamedSection, 'main', 'example', _('General'));
 
 		o = s.option(form.Flag, 'enabled', _('Enable'));
 		o.rmempty = false;
@@ -237,7 +236,8 @@ deleted:
 [ -f /etc/config/example ] || touch /etc/config/example
 
 uci -q batch <<-EOF
-	set example.main=enabled
+	set example.main=example
+	set example.main.enabled='1'
 	set example.main.interval='60'
 	set example.main.log_level='info'
 	commit example

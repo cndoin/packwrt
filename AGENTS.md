@@ -28,12 +28,12 @@ at its root. Any other name or a nested layout means it will not load.
 
 ```sh
 # Linux / macOS
-git clone https://github.com/OWNER/REPO.git
+git clone https://github.com/cndoin/packwrt.git
 mkdir -p ~/.workbuddy/skills
 cp -R REPO ~/.workbuddy/skills/packwrt
 
 # Windows PowerShell
-git clone https://github.com/OWNER/REPO.git
+git clone https://github.com/cndoin/packwrt.git
 New-Item -ItemType Directory -Force -Path "$HOME\.workbuddy\skills" | Out-Null
 Copy-Item -Recurse -Force REPO "$HOME\.workbuddy\skills\packwrt"
 ```
@@ -48,7 +48,7 @@ Second verification, stronger (about 15 s, no Docker):
 
 ```sh
 cd ~/.workbuddy/skills/packwrt && python3 -m unittest discover -s tests
-# expect: Ran 30 tests ... OK
+# expect: Ran 44 tests ... OK
 ```
 
 Do **not**:

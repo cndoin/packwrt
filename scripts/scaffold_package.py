@@ -46,6 +46,11 @@ def write_text_lf(path: pathlib.Path, content: str) -> None:
 
 TYPES = ("luci-app", "c-binary", "c-daemon", "script", "library", "kernel-module")
 
+# Upper bound on PKG_NAME. Artifacts are named
+# <name>_<version>-<release>_<arch>.{ipk,apk} and kernel modules get a "kmod-"
+# prefix, so the usable name is shorter than the OS component limit.
+MAX_NAME_LEN = 64
+
 # Templates written at the feed root for every package, on top of whatever the
 # selected type needs. Defined once and imported by the tests: duplicating this
 # list is how a renamed template silently becomes an orphan.
@@ -266,13 +271,25 @@ def main() -> int:
         sys.exit("ERROR: package names must not contain underscores (uses '_' as a separator)")
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9+.-]*", name):
         sys.exit(f"ERROR: invalid package name '{name}'")
+    # Long names build a directory the OS cannot create (255-byte limit per
+    # component on ext4, 260-char path limit on Windows) and blow past the
+    # artifact filename convention <name>_<version>-<release>_<arch>.ipk.
+    # Rejecting here keeps the failure a clear message instead of an OSError
+    # traceback from mkdir.
+    if len(name) > MAX_NAME_LEN:
+        sys.exit(
+            f"ERROR: package name is {len(name)} characters; the limit is {MAX_NAME_LEN} "
+            f"(long names exceed the filesystem component limit and the "
+            f"'<name>_<version>-<release>_<arch>' artifact convention)"
+        )
     if not re.fullmatch(r"[0-9]+", str(args.release)):
         sys.exit("ERROR: --release must be an integer")
 
-    base = name[len("luci-"):] if name.startswith("luci-") and name.count("-") >= 2 else name
-    if name.startswith("luci-"):
+    if args.type == "luci-app" and name.startswith("luci-"):
         parts = name.split("-", 2)
-        base = parts[2] if len(parts) == 3 else parts[-1]
+        base = parts[2] if len(parts) == 3 and parts[2] else parts[-1]
+    else:
+        base = name
 
     out_root = pathlib.Path(args.out).resolve()
     if out_root.exists() and not out_root.is_dir():
@@ -300,6 +317,9 @@ def main() -> int:
         name=name, base=base, san=name.replace("-", "_")
     )
 
+    feed_raw = args.feed_name or out_root.name
+    feed_repo = re.sub(r"[^A-Za-z0-9_.-]", "-", feed_raw).strip(".-") or "myfeed"
+
     ctx = {
         "NAME": name,
         "BASENAME": base,
@@ -316,7 +336,7 @@ def main() -> int:
         "ARCH_MATRIX": arch_matrix,
         "SDK_TAG": f"{arch_list[0]}-{args.openwrt_version}",
         "OWRT_VERSION": args.openwrt_version,
-        "REPO": args.feed_name or out_root.name,
+        "REPO": feed_repo,
         "PKGTYPE": args.type,
         "PKG_OUT_NAME": pkg_out_name,
         "MODULE_LICENSE": mod_license,
@@ -422,4 +442,13 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except OSError as exc:
+        # Long paths, permission problems and reserved device names surface here
+        # as OSError. A traceback tells the user nothing useful; name the cause.
+        sys.exit(
+            f"ERROR: filesystem operation failed: {exc}\n"
+            f"       (usually a path that is too long for this OS, a name the "
+            f"filesystem rejects, or a directory you cannot write to)"
+        )

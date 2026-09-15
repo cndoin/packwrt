@@ -288,10 +288,14 @@ Load only what the task needs.
 `package-makefile-c.tmpl`, `package-makefile-daemon.tmpl`, `package-makefile-script.tmpl`,
 `package-makefile-kmod.tmpl`, `package-makefile-library.tmpl`, `luci-app-makefile.tmpl`,
 `init-script.tmpl`, `uci-config.tmpl`, `uci-defaults.tmpl`, `menu.json.tmpl`, `acl.json.tmpl`,
-`luci-view.js.tmpl`, `luci-form.js.tmpl`, `rpcd-ucode.uc.tmpl`, `c-main.tmpl`, `kmod-main.tmpl`,
-`kmod-src-makefile.tmpl`, `lib-main.tmpl`, `lib-header.tmpl`, `src-makefile-c.tmpl`,
-`src-makefile-lib.tmpl`, `package-script.tmpl`, `package-readme.md.tmpl`, `test.sh.tmpl`,
-`gh-action-build.yml.tmpl`, `build-in-docker.sh.tmpl`, `build-in-docker.ps1.tmpl`.
+`luci-view-form.js.tmpl`, `luci-view-status.js.tmpl`, `rpcd-ucode.uc.tmpl`, `c-main.tmpl`,
+`kmod-main.tmpl`, `kmod-src-makefile.tmpl`, `lib-main.tmpl`, `lib-header.tmpl`,
+`src-makefile-c.tmpl`, `src-makefile-lib.tmpl`, `package-script.tmpl`, `package-readme.md.tmpl`,
+`test.sh.tmpl`, `github-actions-build.yml.tmpl`, `build-in-docker.sh.tmpl`,
+`build-in-docker.ps1.tmpl`.
+
+That is 27 templates and the list is exhaustive — `tests/test_skill.py` fails if a template is
+renamed without updating it, and also fails if a template is orphaned.
 
 The scaffold script fills these automatically. Read them directly when hand-writing a variant that the
 generator does not cover. Templates are pure ASCII and LF-only by design - they are copied verbatim

@@ -20,10 +20,39 @@ Nothing has been published yet, so everything below is still unreleased.
 ### Fixed
 
 - Passing a file where a directory was expected made `validate_package.py` and
-  `fix_exec_bits.py` raise `NotADirectoryError`.
+  `fix_exec_bits.py` raise `NotADirectoryError`. Both tools now cleanly support
+  passing a direct `Makefile` path.
 - `--out` pointing at a file made `scaffold_package.py` raise `FileNotFoundError`.
+- A very long `--name` (e.g. 300 chars) passed the character-class check and then
+  made `mkdir` raise `OSError`, printing a traceback. Names are now capped at
+  `MAX_NAME_LEN` (64) with a clear message, and any remaining filesystem error is
+  reported as a one-line error instead of a traceback.
+- `SKILL.md` and `references/build-and-test.md` still listed the pre-rename
+  template names (luci-view.js.tmpl, luci-form.js.tmpl, gh-action-build.yml.tmpl)
+  from the entry above, which no longer exist on disk.
 - `fix_exec_bits.py` exited 1 on an empty tree; as an idempotent fixer it now warns
   and exits 0, so a feed root with nothing to fix does not fail CI.
+- `fix_exec_bits.py` ignored `build-in-docker.sh`: it lives at the feed root,
+  outside every package tree, so it was never scanned and kept mode 100644 - the
+  documented `./build-in-docker.sh` invocation fails after a fresh clone. It is
+  now recognised and the feed root is scanned as well as the packages, even when no
+  child packages exist yet.
+- `uci-defaults.tmpl`: `set @@BASENAME@@.main=enabled` mistakenly set section type
+  to the string "enabled" instead of enabling the service option. Fixed to set
+  `enabled='1'` and proper section type, ensuring services start cleanly on install.
+- `luci-view-form.js.tmpl`: Used `form.TypedSection, 'main'`, which mismatched
+  `config @@BASENAME@@ 'main'` and left the LuCI web interface completely blank.
+  Fixed to `form.NamedSection, 'main', '@@BASENAME@@'`.
+- `src-makefile-lib.tmpl`: Shared library recipe failed to create soname symlink
+  (`libfoo.so.1`) and link-time symlink (`libfoo.so`), breaking dependent package
+  compilation (`cannot find -lfoo`) and dynamic loading.
+- `package-makefile-script.tmpl`: Added missing `PKGARCH:=all` for
+  architecture-independent script packages.
+- `package-readme.md.tmpl`: Removed accidental stray quote in `opkg install` command.
+- `test.sh.tmpl`: Added default parameter fallbacks (`${1:-...}`, `${2:-...}`) to
+  prevent unbound variable crashes under `set -u` when run without arguments.
+- `scaffold_package.py`: Basename is now only extracted for `luci-app` packages;
+  sanitized repository/feed names with spaces to prevent corrupting `feeds.conf`.
 
 ### Added
 
@@ -34,8 +63,11 @@ Nothing has been published yet, so everything below is still unreleased.
 - An "Operating rules for the executing agent" section in `SKILL.md`: plan before
   acting, never invent the release/architecture/hash/licence, verify with real
   output, and a two-attempt failure protocol.
-- 7 robustness regression tests (30 total): bad-input handling, deterministic
-  output, `--force` semantics, and orphaned-template detection.
+- Bundled reference `samples/` (`luci-app-netmon` and `netmon-agent`) inside the repo.
+- GitHub issue templates (`.github/ISSUE_TEMPLATE/bug_report.yml` and `feature_request.yml`).
+- 10 new regression test cases (44 total checks) covering library symlinks, script
+  architecture, LuCI section mapping, uci-defaults option values, test.sh defaults,
+  and CLI path handling.
 - Test suite now shares one generated tree per package type, cutting process
   startups roughly in half.
 

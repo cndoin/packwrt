@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# UCI configuration for luci-app-netmon - installed as /etc/config/netmon
+
+config netmon 'main'
+	option enabled '1'
+	option log_level 'info'
+	option interval '60'

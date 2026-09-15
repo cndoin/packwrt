@@ -1,6 +1,26 @@
-# PackWrt
-[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
-<!-- Replace OWNER/REPO above with your GitHub path once the repository is pushed. -->
+<p align="center">
+  <img src="assets/branding/packwrt-hero.png" alt="PackWrt — Build OpenWrt packages with confidence" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/cndoin/packwrt/actions/workflows/ci.yml"><img src="https://github.com/cndoin/packwrt/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22c55e.svg" alt="MIT License"></a>
+  <img src="https://img.shields.io/badge/Python-3.8%2B-38bdf8.svg" alt="Python 3.8+">
+  <img src="https://img.shields.io/badge/dependencies-zero-10b981.svg" alt="Zero dependencies">
+  <img src="https://img.shields.io/badge/OpenWrt-24.10%20%7C%2025.12%2B-00b5e2.svg" alt="OpenWrt 24.10 and 25.12+">
+</p>
+
+<p align="center">
+  <strong>Scaffold. Validate. Build. Test.</strong><br>
+  A zero-dependency AI skill for reliable OpenWrt package development.
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="INSTALL.md">Install</a> ·
+  <a href="README.zh-CN.md">简体中文</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
 An AI skill for **developing, packaging and testing OpenWrt packages** — CLI tools,
 daemons, kernel modules and LuCI web apps — with as few moving parts as possible.
@@ -42,7 +62,7 @@ Nothing is installed by this project. There is no `pip install` step.
 
 Measured on Windows with Python 3.13, where the interpreter startup alone is
 ~0.32 s: `scaffold_package.py` takes ~0.31 s, `validate_package.py` over 20
-packages takes ~0.32 s, and the whole 30-test suite takes ~12 s. In other words
+packages takes ~0.32 s, and the whole 44-test suite takes ~6 s. In other words
 runtime is dominated by Python process startup, not by this tooling.
 
 ## Install
@@ -55,14 +75,14 @@ runtime is dominated by Python process startup, not by this tooling.
 **A — skills directory** (recommended; the agent picks it up automatically)
 
 ```sh
-git clone https://github.com/OWNER/REPO.git
+git clone https://github.com/cndoin/packwrt.git
 cp -r REPO ~/.workbuddy/skills/packwrt
 ```
 
 On Windows PowerShell:
 
 ```powershell
-git clone https://github.com/OWNER/REPO.git
+git clone https://github.com/cndoin/packwrt.git
 Copy-Item -Recurse REPO "$HOME\.workbuddy\skills\packwrt"
 ```
 
@@ -75,7 +95,7 @@ make package     # writes dist/packwrt.zip
 **C — clone straight in**
 
 ```sh
-git clone https://github.com/OWNER/REPO.git ~/.workbuddy/skills/packwrt
+git clone https://github.com/cndoin/packwrt.git ~/.workbuddy/skills/packwrt
 ```
 
 Verify the install:
@@ -172,7 +192,8 @@ handles them:
 │   ├── licensing.md
 │   └── troubleshooting.md
 ├── scripts/                     # standard-library Python tools
-├── tests/test_skill.py          # 30 checks, runs on all three platforms
+├── samples/                     # reference packages (luci-app-netmon, netmon-agent)
+├── tests/test_skill.py          # 44 checks, runs on all three platforms
 ├── assets/templates/            # 27 templates; the single source of packaging truth
 └── .github/workflows/ci.yml     # Ubuntu + macOS + Windows, Python 3.10 and 3.13
 ```

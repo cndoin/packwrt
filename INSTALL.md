@@ -28,7 +28,7 @@ python --version      # Windows
 ### Linux / macOS
 
 ```sh
-git clone https://github.com/OWNER/REPO.git
+git clone https://github.com/cndoin/packwrt.git
 mkdir -p ~/.workbuddy/skills
 cp -R REPO ~/.workbuddy/skills/packwrt
 ```
@@ -43,7 +43,7 @@ unzip packwrt.zip -d ~/.workbuddy/skills/
 ### Windows (PowerShell)
 
 ```powershell
-git clone https://github.com/OWNER/REPO.git
+git clone https://github.com/cndoin/packwrt.git
 New-Item -ItemType Directory -Force -Path "$HOME\.workbuddy\skills" | Out-Null
 Copy-Item -Recurse -Force REPO "$HOME\.workbuddy\skills\packwrt"
 ```
@@ -51,7 +51,7 @@ Copy-Item -Recurse -Force REPO "$HOME\.workbuddy\skills\packwrt"
 ### Windows (cmd.exe)
 
 ```bat
-git clone https://github.com/OWNER/REPO.git
+git clone https://github.com/cndoin/packwrt.git
 mkdir "%USERPROFILE%\.workbuddy\skills" 2>nul
 xcopy /E /I /Y REPO "%USERPROFILE%\.workbuddy\skills\packwrt"
 ```
@@ -59,7 +59,7 @@ xcopy /E /I /Y REPO "%USERPROFILE%\.workbuddy\skills\packwrt"
 ### Clone straight in (any platform)
 
 ```sh
-git clone https://github.com/OWNER/REPO.git ~/.workbuddy/skills/packwrt
+git clone https://github.com/cndoin/packwrt.git ~/.workbuddy/skills/packwrt
 ```
 
 ### Verify
@@ -76,7 +76,7 @@ Optional - run the self-test (about 15 seconds, no Docker needed):
 ```sh
 cd ~/.workbuddy/skills/packwrt
 python3 -m unittest discover -s tests -v
-# expected: Ran 30 tests ... OK
+# expected: Ran 44 tests ... OK
 ```
 
 ### Update
@@ -130,7 +130,7 @@ python --version      # Windows
 ### Linux / macOS
 
 ```sh
-git clone https://github.com/OWNER/REPO.git
+git clone https://github.com/cndoin/packwrt.git
 mkdir -p ~/.workbuddy/skills
 cp -R REPO ~/.workbuddy/skills/packwrt
 ```
@@ -145,7 +145,7 @@ unzip packwrt.zip -d ~/.workbuddy/skills/
 ### Windows（PowerShell）
 
 ```powershell
-git clone https://github.com/OWNER/REPO.git
+git clone https://github.com/cndoin/packwrt.git
 New-Item -ItemType Directory -Force -Path "$HOME\.workbuddy\skills" | Out-Null
 Copy-Item -Recurse -Force REPO "$HOME\.workbuddy\skills\packwrt"
 ```
@@ -153,7 +153,7 @@ Copy-Item -Recurse -Force REPO "$HOME\.workbuddy\skills\packwrt"
 ### Windows（cmd.exe）
 
 ```bat
-git clone https://github.com/OWNER/REPO.git
+git clone https://github.com/cndoin/packwrt.git
 mkdir "%USERPROFILE%\.workbuddy\skills" 2>nul
 xcopy /E /I /Y REPO "%USERPROFILE%\.workbuddy\skills\packwrt"
 ```
@@ -161,7 +161,7 @@ xcopy /E /I /Y REPO "%USERPROFILE%\.workbuddy\skills\packwrt"
 ### 直接克隆到技能目录（任意平台）
 
 ```sh
-git clone https://github.com/OWNER/REPO.git ~/.workbuddy/skills/packwrt
+git clone https://github.com/cndoin/packwrt.git ~/.workbuddy/skills/packwrt
 ```
 
 ### 验证
@@ -178,7 +178,7 @@ python3 ~/.workbuddy/skills/packwrt/scripts/check_env.py
 ```sh
 cd ~/.workbuddy/skills/packwrt
 python3 -m unittest discover -s tests -v
-# 预期：Ran 30 tests ... OK
+# 预期：Ran 44 tests ... OK
 ```
 
 ### 更新

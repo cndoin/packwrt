@@ -1,0 +1,17 @@
+{
+	"luci-app-netmon": {
+		"description": "Grant access to NetMon",
+		"read": {
+			"ubus": {
+				"luci.netmon": [ "status" ]
+			},
+			"uci": [ "netmon" ]
+		},
+		"write": {
+			"ubus": {
+				"luci.netmon": [ "restart", "set_log_level" ]
+			},
+			"uci": [ "netmon" ]
+		}
+	}
+}

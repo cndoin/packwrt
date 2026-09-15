@@ -1,0 +1,57 @@
+name: Bug Report
+description: Report a reproducible bug in PackWrt scripts, templates or references
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for filing an issue! Please provide enough detail so we can reproduce it.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      description: Which part of PackWrt is affected?
+      options:
+        - scaffold_package.py
+        - validate_package.py
+        - inspect_artifact.py
+        - check_env.py
+        - fix_exec_bits.py
+        - assets/templates (Templates)
+        - references (Documentation)
+        - tests / CI
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS version, Python version, Git version (run `python scripts/check_env.py`)
+      placeholder: "e.g. Ubuntu 24.04 / Python 3.12 / Git 2.43"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: What exact command did you run?
+      placeholder: |
+        1. python scripts/scaffold_package.py ...
+        2. python scripts/validate_package.py ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What should happen?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior & Output
+      description: Paste the complete terminal output or error message.
+    validations:
+      required: true

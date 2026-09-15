@@ -1,6 +1,26 @@
-# PackWrt
-[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
-<!-- 推送到 GitHub 后，把上面的 OWNER/REPO 换成你的仓库路径。 -->
+<p align="center">
+  <img src="assets/branding/packwrt-hero.png" alt="PackWrt — 更有把握地构建 OpenWrt 软件包" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/cndoin/packwrt/actions/workflows/ci.yml"><img src="https://github.com/cndoin/packwrt/actions/workflows/ci.yml/badge.svg" alt="持续集成"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-22c55e.svg" alt="MIT 许可证"></a>
+  <img src="https://img.shields.io/badge/Python-3.8%2B-38bdf8.svg" alt="Python 3.8+">
+  <img src="https://img.shields.io/badge/dependencies-zero-10b981.svg" alt="零依赖">
+  <img src="https://img.shields.io/badge/OpenWrt-24.10%20%7C%2025.12%2B-00b5e2.svg" alt="OpenWrt 24.10 与 25.12+">
+</p>
+
+<p align="center">
+  <strong>生成 · 校验 · 构建 · 测试</strong><br>
+  一套零依赖、重可靠性的 OpenWrt 软件包开发 AI 技能。
+</p>
+
+<p align="center">
+  <a href="#快速开始">快速开始</a> ·
+  <a href="INSTALL.md">安装说明</a> ·
+  <a href="README.md">English</a> ·
+  <a href="CONTRIBUTING.md">参与贡献</a>
+</p>
 
 一个用于 **开发、打包、测试 OpenWrt 插件** 的 AI 技能 —— 覆盖命令行工具、常驻服务、
 内核模块和 LuCI 网页应用，目标是让整条链路尽量少出岔子。
@@ -38,7 +58,7 @@ OpenWrt 插件开发有三个高频翻车点，而且都是「不撞上去不知
 
 实测（Windows + Python 3.13，该机器上单是解释器启动就要约 0.32 秒）：
 `scaffold_package.py` 约 0.31 秒，`validate_package.py` 校验 20 个包约 0.32 秒，
-30 项自测全套约 12 秒。也就是说耗时几乎全部来自 Python 进程启动，而不是本工具的代码。
+44 项自测全套约 6 秒。也就是说耗时几乎全部来自 Python 进程启动，而不是本工具的代码。
 
 ## 安装
 
@@ -48,14 +68,14 @@ OpenWrt 插件开发有三个高频翻车点，而且都是「不撞上去不知
 **方式 A —— 放进技能目录**（推荐，Agent 会自动识别）
 
 ```sh
-git clone https://github.com/OWNER/REPO.git
+git clone https://github.com/cndoin/packwrt.git
 cp -r REPO ~/.workbuddy/skills/packwrt
 ```
 
 Windows PowerShell：
 
 ```powershell
-git clone https://github.com/OWNER/REPO.git
+git clone https://github.com/cndoin/packwrt.git
 Copy-Item -Recurse REPO "$HOME\.workbuddy\skills\packwrt"
 ```
 
@@ -68,7 +88,7 @@ make package     # 生成 dist/packwrt.zip
 **方式 C —— 直接克隆到技能目录**
 
 ```sh
-git clone https://github.com/OWNER/REPO.git ~/.workbuddy/skills/packwrt
+git clone https://github.com/cndoin/packwrt.git ~/.workbuddy/skills/packwrt
 ```
 
 验证安装：
@@ -164,7 +184,8 @@ python scripts/inspect_artifact.py my-feed/bin/packages/*/*/*.apk
 │   ├── licensing.md
 │   └── troubleshooting.md
 ├── scripts/                     # 纯标准库 Python 工具
-├── tests/test_skill.py          # 30 项自测，三个平台都能跑
+├── samples/                     # 示例软件包（luci-app-netmon, netmon-agent）
+├── tests/test_skill.py          # 44 项自测，三个平台都能跑
 ├── assets/templates/            # 27 个模板，打包逻辑的唯一事实来源
 └── .github/workflows/ci.yml     # Ubuntu + macOS + Windows，Python 3.10 与 3.13
 ```

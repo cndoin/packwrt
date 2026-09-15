@@ -41,7 +41,13 @@ for _stream in (sys.stdout, sys.stderr):
     except Exception:  # noqa: BLE001 - not a TextIOWrapper (redirected/pipe)
         pass
 
-FIXED_NAMES = {"test.sh", "pre-test.sh", "test-version.sh", "post-test.sh"}
+# test*.sh are the upstream CI contract; build-in-docker.sh is generated at the
+# feed root (not inside any package) and is meant to be run as ./build-in-docker.sh,
+# so it needs the bit too - on Windows it is the only way it arrives executable.
+FIXED_NAMES = {
+    "test.sh", "pre-test.sh", "test-version.sh", "post-test.sh",
+    "build-in-docker.sh",
+}
 EXEC_DIR_MARKERS = (
     "/root/etc/init.d/",
     "/root/etc/uci-defaults/",
@@ -87,9 +93,10 @@ def find_packages(root: pathlib.Path) -> list[pathlib.Path]:
 def git_root(start: pathlib.Path) -> pathlib.Path | None:
     if not shutil.which("git"):
         return None
+    dir_path = start.parent if start.is_file() else start
     try:
         proc = subprocess.run(
-            ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
+            ["git", "-C", str(dir_path), "rev-parse", "--show-toplevel"],
             capture_output=True, text=True, timeout=20, check=False,
         )
     except (OSError, subprocess.SubprocessError):
@@ -163,19 +170,33 @@ def main() -> int:
             print(f"ERROR: {root.as_posix()} does not exist", file=sys.stderr)
             return 1
         if not root.is_dir():
-            print(
-                f"ERROR: {root.as_posix()} is a file; give a package directory or a feed root",
-                file=sys.stderr,
-            )
-            return 1
+            if root.is_file() and root.name == "Makefile":
+                root = root.parent
+            elif root.is_file() and needs_exec(root):
+                wanted.append(root)
+                continue
+            else:
+                print(
+                    f"ERROR: {root.as_posix()} is a file; give a package directory, Makefile or feed root",
+                    file=sys.stderr,
+                )
+                return 1
         packages = find_packages(root)
-        if not packages:
+        for pkg in packages:
+            wanted.extend(p for p in sorted(pkg.rglob("*")) if p.is_file() and needs_exec(p))
+        # Feed-level helpers (build-in-docker.sh) sit at the feed root, outside
+        # every package tree, so the loop above never sees them.
+        if root.is_dir() and root not in packages:
+            wanted.extend(
+                p for p in sorted(root.iterdir()) if p.is_file() and needs_exec(p)
+            )
+        if not packages and not wanted:
             # Nothing to fix is not an error - this tool is idempotent, and a feed
             # root that happens to be empty should not fail CI.
             print(f"WARNING: no package found in {root.as_posix()}", file=sys.stderr)
             continue
-        for pkg in packages:
-            wanted.extend(p for p in sorted(pkg.rglob("*")) if p.is_file() and needs_exec(p))
+
+    wanted = list(dict.fromkeys(wanted))  # de-duplicate, keep order
 
     if not wanted:
         if not args.quiet:

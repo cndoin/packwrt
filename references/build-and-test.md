@@ -49,7 +49,7 @@ Always mount `./bin` to the host, otherwise the artifact disappears with the con
 ## 3. Route B — GitHub Actions (works with no local Docker / no Linux)
 
 `openwrt/gh-action-sdk` builds packages inside the official SDK containers on a runner and uploads the
-artifacts. Generated workflow (see `assets/templates/gh-action-build.yml.tmpl`):
+artifacts. Generated workflow (see `assets/templates/github-actions-build.yml.tmpl`):
 
 ```yaml
 name: Build OpenWrt Package
