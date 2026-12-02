@@ -106,10 +106,36 @@ def git_root(start: pathlib.Path) -> pathlib.Path | None:
     return pathlib.Path(proc.stdout.strip())
 
 
-def git_set_exec(repo: pathlib.Path, target: pathlib.Path) -> bool:
+def repo_relative(repo: pathlib.Path, target: pathlib.Path) -> str | None:
+    """Path of `target` relative to `repo`, or None when it is outside the repo.
+
+    Both sides are resolved before comparing. On Windows a process inherits the
+    *8.3 short* spelling of its paths when the account or TMP carries a long name
+    (GitHub's `windows-latest` runner: `C:/Users/RUNNER~1/...`). `git rev-parse
+    --show-toplevel` always answers in long form, so a plain `relative_to` then
+    raises ValueError and the caller silently does nothing - which is exactly how
+    this script used to fail on CI while passing locally.
+
+    `os.path.realpath` is used, not `abspath`: only the real-path call expands an
+    8.3 component to its long name. Comparing the canonical spellings also copes
+    with a temp directory reached through a SUBST or a differently-cased drive,
+    and the separator guard keeps `/repo` from matching `/repo-extra`.
+    """
     try:
-        rel = target.relative_to(repo).as_posix()
-    except ValueError:
+        repo_abs = os.path.normcase(os.path.realpath(str(repo)))
+        target_abs = os.path.normcase(os.path.realpath(str(target)))
+    except (OSError, ValueError):
+        return None
+    if target_abs == repo_abs:
+        return ""
+    if not target_abs.startswith(repo_abs.rstrip("\\/") + os.sep):
+        return None
+    return os.path.relpath(target_abs, repo_abs).replace(os.sep, "/")
+
+
+def git_set_exec(repo: pathlib.Path, target: pathlib.Path) -> bool:
+    rel = repo_relative(repo, target)
+    if rel is None:
         return False
     try:
         proc = subprocess.run(
@@ -123,9 +149,8 @@ def git_set_exec(repo: pathlib.Path, target: pathlib.Path) -> bool:
 
 def git_mode_is_exec(repo: pathlib.Path, target: pathlib.Path) -> bool | None:
     """Read the mode git recorded, or None when the file is untracked/unknown."""
-    try:
-        rel = target.relative_to(repo).as_posix()
-    except ValueError:
+    rel = repo_relative(repo, target)
+    if rel is None:
         return None
     try:
         proc = subprocess.run(
