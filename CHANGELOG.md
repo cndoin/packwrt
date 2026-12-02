@@ -37,6 +37,13 @@ Nothing has been published yet, so everything below is still unreleased.
   documented `./build-in-docker.sh` invocation fails after a fresh clone. It is
   now recognised and the feed root is scanned as well as the packages, even when no
   child packages exist yet.
+- `fix_exec_bits.py` silently did nothing on GitHub's `windows-latest` runners,
+  where the process is handed 8.3 short paths (`C:/Users/RUNNER~1/...`) while
+  `git rev-parse --show-toplevel` still answers in long form. `Path.relative_to`
+  raised `ValueError`, `git_set_exec` returned False and `git_mode_is_exec`
+  returned None, so no mode was ever written and `--check` reported the unchanged
+  `100644`. The two spellings are now canonicalised with `os.path.realpath` before
+  they are compared, in the new `repo_relative()` helper.
 - `uci-defaults.tmpl`: `set @@BASENAME@@.main=enabled` mistakenly set section type
   to the string "enabled" instead of enabling the service option. Fixed to set
   `enabled='1'` and proper section type, ensuring services start cleanly on install.

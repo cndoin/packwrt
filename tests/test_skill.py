@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import pathlib
 import shutil
 import struct
@@ -512,6 +513,30 @@ class ExecBitTests(unittest.TestCase):
         # On POSIX the scaffold already chmods these; on Windows there is no bit, so
         # exit code is only asserted to be a valid 0/1 rather than a crash.
         self.assertIn(proc.returncode, (0, 1), proc.stdout + proc.stderr)
+
+    def test_repo_relative_tolerates_a_short_name_path(self):
+        # GitHub's windows-latest runner hands the process 8.3 short paths
+        # (C:/Users/RUNNER~1/...). `git rev-parse --show-toplevel` still answers in
+        # long form, so the two spellings must still line up - a plain relative_to
+        # raised ValueError and the exec-bit fix silently did nothing on CI.
+        repo = self.feed.resolve()
+        child = repo / "luci-app-x1" / "test.sh"
+        self.assertEqual(fb.repo_relative(repo, child), "luci-app-x1/test.sh")
+
+        # The same file spelled the way an inherited short path would name it.
+        if os.name == "nt":
+            import ctypes  # noqa: PLC0415 - Windows-only, kept out of the import block
+
+            buf = ctypes.create_unicode_buffer(1024)
+            if ctypes.windll.kernel32.GetShortPathNameW(str(repo), buf, 1024):
+                short_repo = pathlib.Path(buf.value)
+                self.assertEqual(
+                    fb.repo_relative(repo, short_repo / "luci-app-x1" / "test.sh"),
+                    "luci-app-x1/test.sh",
+                )
+
+        # A sibling directory that merely shares the prefix is not "inside".
+        self.assertIsNone(fb.repo_relative(repo, repo.parent / (repo.name + "-extra") / "x"))
 
 
 class RepoInvariantTests(unittest.TestCase):
