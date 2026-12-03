@@ -546,7 +546,15 @@ class RepoInvariantTests(unittest.TestCase):
     contributor to silently break every generated package.
     """
 
-    SKIP_DIRS = {".git", "__pycache__", "dist", "build", "bin"}
+    # Directories the test runner and other tooling create. Everything here is gitignored, so none of
+    # it can reach a shipped package — which is the property the CRLF check protects. Without
+    # .pytest_cache in this set, the check fails on the SECOND run on Windows (pytest writes JSON with
+    # CRLF into .pytest_cache/v/cache/), which looks like a regression and clears if you delete a
+    # folder.
+    SKIP_DIRS = {
+        ".git", "__pycache__", "dist", "build", "bin",
+        ".pytest_cache", ".mypy_cache", ".ruff_cache", ".tox", ".nox", "htmlcov", ".coverage",
+    }
     BINARY_SUFFIXES = {".png", ".jpg", ".gif", ".gz", ".xz", ".zip", ".ipk", ".apk"}
 
     def iter_repo_files(self):
