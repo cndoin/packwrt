@@ -62,7 +62,7 @@ Nothing is installed by this project. There is no `pip install` step.
 
 Measured on Windows with Python 3.13, where the interpreter startup alone is
 ~0.32 s: `scaffold_package.py` takes ~0.31 s, `validate_package.py` over 20
-packages takes ~0.32 s, and the whole 44-test suite takes ~6 s. In other words
+packages takes ~0.32 s, and the whole 45-test suite takes ~6 s. In other words
 runtime is dominated by Python process startup, not by this tooling.
 
 ## Install
@@ -193,7 +193,7 @@ handles them:
 │   └── troubleshooting.md
 ├── scripts/                     # standard-library Python tools
 ├── samples/                     # reference packages (luci-app-netmon, netmon-agent)
-├── tests/test_skill.py          # 44 checks, runs on all three platforms
+├── tests/test_skill.py          # 45 checks, runs on all three platforms
 ├── assets/templates/            # 27 templates; the single source of packaging truth
 └── .github/workflows/ci.yml     # Ubuntu + macOS + Windows, Python 3.10 and 3.13
 ```
