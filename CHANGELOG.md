@@ -72,7 +72,7 @@ Nothing has been published yet, so everything below is still unreleased.
   output, and a two-attempt failure protocol.
 - Bundled reference `samples/` (`luci-app-netmon` and `netmon-agent`) inside the repo.
 - GitHub issue templates (`.github/ISSUE_TEMPLATE/bug_report.yml` and `feature_request.yml`).
-- 10 new regression test cases (44 total checks) covering library symlinks, script
+- 10 new regression test cases (44 total at the time) covering library symlinks, script
   architecture, LuCI section mapping, uci-defaults option values, test.sh defaults,
   and CLI path handling.
 - Test suite now shares one generated tree per package type, cutting process
