@@ -24,7 +24,7 @@ literally by a model that cannot ask follow-up questions mid-task.
 ## Development loop
 
 ```sh
-make test          # 44 checks: all package types, invariants, ipk/apk parsing
+make test          # 45 checks: all package types, invariants, ipk/apk parsing
 make check         # byte-compile every script
 make env           # which OpenWrt build route can this machine use?
 make scaffold      # generate one of every type into build/demo-feed
