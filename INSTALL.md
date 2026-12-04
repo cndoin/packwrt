@@ -76,7 +76,7 @@ Optional - run the self-test (about 15 seconds, no Docker needed):
 ```sh
 cd ~/.workbuddy/skills/packwrt
 python3 -m unittest discover -s tests -v
-# expected: Ran 44 tests ... OK
+# expected: Ran 45 tests ... OK
 ```
 
 ### Update
@@ -178,7 +178,7 @@ python3 ~/.workbuddy/skills/packwrt/scripts/check_env.py
 ```sh
 cd ~/.workbuddy/skills/packwrt
 python3 -m unittest discover -s tests -v
-# 预期：Ran 44 tests ... OK
+# 预期：Ran 45 tests ... OK
 ```
 
 ### 更新
