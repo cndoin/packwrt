@@ -58,7 +58,7 @@ OpenWrt 插件开发有三个高频翻车点，而且都是「不撞上去不知
 
 实测（Windows + Python 3.13，该机器上单是解释器启动就要约 0.32 秒）：
 `scaffold_package.py` 约 0.31 秒，`validate_package.py` 校验 20 个包约 0.32 秒，
-44 项自测全套约 6 秒。也就是说耗时几乎全部来自 Python 进程启动，而不是本工具的代码。
+45 项自测全套约 6 秒。也就是说耗时几乎全部来自 Python 进程启动，而不是本工具的代码。
 
 ## 安装
 
@@ -185,7 +185,7 @@ python scripts/inspect_artifact.py my-feed/bin/packages/*/*/*.apk
 │   └── troubleshooting.md
 ├── scripts/                     # 纯标准库 Python 工具
 ├── samples/                     # 示例软件包（luci-app-netmon, netmon-agent）
-├── tests/test_skill.py          # 44 项自测，三个平台都能跑
+├── tests/test_skill.py          # 45 项自测，三个平台都能跑
 ├── assets/templates/            # 27 个模板，打包逻辑的唯一事实来源
 └── .github/workflows/ci.yml     # Ubuntu + macOS + Windows，Python 3.10 与 3.13
 ```
