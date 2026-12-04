@@ -48,7 +48,7 @@ Second verification, stronger (about 15 s, no Docker):
 
 ```sh
 cd ~/.workbuddy/skills/packwrt && python3 -m unittest discover -s tests
-# expect: Ran 44 tests ... OK
+# expect: Ran 45 tests ... OK
 ```
 
 Do **not**:
